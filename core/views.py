@@ -6,9 +6,7 @@ from django.contrib import messages
 
 
 def index(request):
-    """Landing page — authenticated users go to dashboard."""
-    if request.user.is_authenticated:
-        return redirect('core:dashboard')
+    """Landing page — accessible to both guests and authenticated operators."""
     return render(request, 'landing.html')
 
 
