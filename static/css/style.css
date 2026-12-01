@@ -89,6 +89,36 @@ textarea:focus-visible {
   outline-color: #4ADE80;
 }
 
+/* ---------- Interactive Cursors ---------- */
+a[href],
+button,
+[type="button"],
+[type="submit"],
+[type="reset"],
+[role="button"],
+select,
+summary,
+input[type="checkbox"],
+input[type="radio"],
+label:has(> input[type="checkbox"]),
+label:has(> input[type="radio"]) {
+  cursor: pointer;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+}
+
+button:disabled,
+[type="button"]:disabled,
+[type="submit"]:disabled,
+[type="reset"]:disabled,
+select:disabled,
+input:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
 /* ---------- Institutional Surfaces & Cards ---------- */
 .gov-card {
   background-color: #FFFFFF;
@@ -125,6 +155,22 @@ textarea:focus-visible {
 }
 
 /* ---------- Button System ---------- */
+.btn-primary,
+.btn-secondary,
+.btn-outline-neutral,
+.btn-danger,
+.btn-danger-solid {
+  cursor: pointer;
+}
+.btn-primary:disabled,
+.btn-secondary:disabled,
+.btn-outline-neutral:disabled,
+.btn-danger:disabled,
+.btn-danger-solid:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .btn-primary {
   display: inline-flex;
   align-items: center;
@@ -140,10 +186,6 @@ textarea:focus-visible {
 .btn-primary:hover {
   background-color: #166534;
   border-color: #14532D;
-}
-.btn-primary:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 
 .btn-secondary {
