@@ -112,6 +112,39 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  // ---------- Custom Location / Expedition Entry Toggles ----------
+  document.querySelectorAll('[data-custom-entry-wrapper]').forEach((wrapper) => {
+    const toggleBtn = wrapper.querySelector('[data-custom-toggle]');
+    const selectBox = wrapper.querySelector('[data-select-container]');
+    const customBox = wrapper.querySelector('[data-custom-container]');
+    const label = wrapper.querySelector('[data-custom-label]');
+    if (!toggleBtn || !selectBox || !customBox) return;
+
+    const selectEl = selectBox.querySelector('select');
+    const customInputs = customBox.querySelectorAll('input');
+
+    toggleBtn.addEventListener('click', () => {
+      const enteringCustom = customBox.classList.contains('hidden');
+      if (enteringCustom) {
+        selectBox.classList.add('hidden');
+        customBox.classList.remove('hidden');
+        if (selectEl) selectEl.value = '';
+        toggleBtn.textContent = toggleBtn.dataset.closeLabel || 'Choose from list';
+        toggleBtn.setAttribute('aria-expanded', 'true');
+        if (label && label.dataset.customId) label.setAttribute('for', label.dataset.customId);
+        if (customInputs[0]) customInputs[0].focus();
+      } else {
+        customBox.classList.add('hidden');
+        selectBox.classList.remove('hidden');
+        customInputs.forEach((inp) => { inp.value = ''; });
+        toggleBtn.textContent = toggleBtn.dataset.openLabel || '+ Enter your own';
+        toggleBtn.setAttribute('aria-expanded', 'false');
+        if (label && label.dataset.selectId) label.setAttribute('for', label.dataset.selectId);
+        if (selectEl) selectEl.focus();
+      }
+    });
+  });
+
   // ---------- Delete Confirmation ----------
   document.querySelectorAll('[data-confirm]').forEach((btn) => {
     btn.addEventListener('click', (e) => {

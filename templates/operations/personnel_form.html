@@ -57,10 +57,7 @@
         {{ form.contact }}
       </div>
 
-      <div>
-        <label for="{{ form.expedition.id_for_label }}" class="block text-xs font-bold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">Assign to Expedition</label>
-        {{ form.expedition }}
-      </div>
+      {% include 'components/custom_fk_field.html' with field_label="Assigned Expedition" select_field=form.expedition custom_field=form.custom_expedition toggle_label="+ Enter custom expedition" help_note="Type your own expedition name to create and assign it automatically." %}
 
       <div class="pt-5 border-t border-[#E2E8F0] dark:border-[#334155] flex justify-end gap-3">
         <a href="{% url 'operations:personnel_list' %}" class="btn-outline-neutral px-5 py-2.5 text-xs">

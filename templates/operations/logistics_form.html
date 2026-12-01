@@ -62,11 +62,8 @@
         </div>
       </div>
 
-      <div class="grid sm:grid-cols-2 gap-4">
-        <div>
-          <label for="{{ form.expedition.id_for_label }}" class="block text-xs font-bold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">Associated Expedition</label>
-          {{ form.expedition }}
-        </div>
+      <div class="grid sm:grid-cols-2 gap-4 items-start">
+        {% include 'components/custom_fk_field.html' with field_label="Assigned Expedition" select_field=form.expedition custom_field=form.custom_expedition toggle_label="+ Enter custom expedition" help_note="Type your own expedition name to create and link it automatically." %}
         <div>
           <label for="{{ form.status.id_for_label }}" class="block text-xs font-bold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">
             Shipment Status <span class="text-[#B91C1C] dark:text-[#FCA5A5]">*</span>

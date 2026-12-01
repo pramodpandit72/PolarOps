@@ -60,15 +60,9 @@
         </div>
       </div>
 
-      <div class="grid sm:grid-cols-2 gap-4">
-        <div>
-          <label for="{{ form.location.id_for_label }}" class="block text-xs font-bold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">Base / Location</label>
-          {{ form.location }}
-        </div>
-        <div>
-          <label for="{{ form.expedition.id_for_label }}" class="block text-xs font-bold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">Assigned Expedition</label>
-          {{ form.expedition }}
-        </div>
+      <div class="grid sm:grid-cols-2 gap-4 items-start">
+        {% include 'components/custom_fk_field.html' with field_label="Base / Location" select_field=form.location custom_field=form.custom_location extra_field=form.custom_location_region toggle_label="+ Enter custom location" help_note="Creates and links a new Base / Location automatically." %}
+        {% include 'components/custom_fk_field.html' with field_label="Assigned Expedition" select_field=form.expedition custom_field=form.custom_expedition toggle_label="+ Enter custom expedition" help_note="Creates and links a new Expedition record automatically." %}
       </div>
 
       <div class="grid sm:grid-cols-3 gap-4 pt-2">

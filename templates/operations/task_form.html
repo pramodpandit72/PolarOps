@@ -47,15 +47,12 @@
         {% if form.title.errors %}<p class="text-[#B91C1C] dark:text-[#FCA5A5] text-xs mt-1">{{ form.title.errors.0 }}</p>{% endif %}
       </div>
 
-      <div class="grid sm:grid-cols-2 gap-4">
+      <div class="grid sm:grid-cols-2 gap-4 items-start">
         <div>
           <label for="{{ form.assigned_personnel.id_for_label }}" class="block text-xs font-bold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">Assigned Personnel</label>
           {{ form.assigned_personnel }}
         </div>
-        <div>
-          <label for="{{ form.expedition.id_for_label }}" class="block text-xs font-bold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">Associated Expedition</label>
-          {{ form.expedition }}
-        </div>
+        {% include 'components/custom_fk_field.html' with field_label="Assigned Expedition" select_field=form.expedition custom_field=form.custom_expedition toggle_label="+ Enter custom expedition" help_note="Type your own expedition name to create and link it automatically." %}
       </div>
 
       <div class="grid sm:grid-cols-2 gap-4">

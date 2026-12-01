@@ -1,4 +1,9 @@
+from datetime import timedelta
+import uuid
+
 from django import forms
+from django.utils import timezone
+
 from .models import (
     Location, Expedition, Personnel, Asset, Supply, Logistics, Maintenance, Task
 )
@@ -22,6 +27,106 @@ TAILWIND_TEXTAREA = (
 )
 
 
+def _generate_unique_code(model_cls, field_name, prefix):
+    """Generate a unique uppercase identifier for auto-created Location/Expedition records."""
+    while True:
+        candidate = f"{prefix}-{uuid.uuid4().hex[:6].upper()}"
+        if not model_cls.objects.filter(**{field_name: candidate}).exists():
+            return candidate
+
+
+def _resolve_custom_location(name, region=''):
+    """Return an existing Location matching name (case-insensitive) or create a new one."""
+    clean_name = name.strip()
+    existing = Location.objects.filter(name__iexact=clean_name).first()
+    if existing:
+        return existing
+    clean_region = (region or '').strip() or 'Polar Field Region'
+    return Location.objects.create(
+        location_id=_generate_unique_code(Location, 'location_id', 'LOC'),
+        name=clean_name,
+        region=clean_region,
+        location_type='Field Location',
+    )
+
+
+def _resolve_custom_expedition(name, location=None):
+    """Return an existing Expedition matching name (case-insensitive) or create a new one."""
+    clean_name = name.strip()
+    existing = Expedition.objects.filter(name__iexact=clean_name).first()
+    if existing:
+        return existing
+    today = timezone.now().date()
+    return Expedition.objects.create(
+        expedition_id=_generate_unique_code(Expedition, 'expedition_id', 'EXP'),
+        name=clean_name,
+        location=location,
+        start_date=today,
+        end_date=today + timedelta(days=30),
+        status='Planned',
+    )
+
+
+class CustomRelationMixin:
+    """Allow ModelForms to accept either an existing FK selection or a custom-entered name."""
+
+    enable_custom_location = False
+    enable_custom_expedition = False
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.enable_custom_location and 'location' in self.fields:
+            self.fields['location'].empty_label = '— Select existing Base / Location —'
+            self.fields['custom_location'] = forms.CharField(
+                required=False,
+                max_length=150,
+                widget=forms.TextInput(attrs={
+                    'class': TAILWIND_INPUT,
+                    'placeholder': 'Enter your Base / Location name (e.g. Bharati Research Station)',
+                }),
+            )
+            self.fields['custom_location_region'] = forms.CharField(
+                required=False,
+                max_length=150,
+                widget=forms.TextInput(attrs={
+                    'class': TAILWIND_INPUT,
+                    'placeholder': 'Region / Coordinates (optional, e.g. East Antarctica)',
+                }),
+            )
+
+        if self.enable_custom_expedition and 'expedition' in self.fields:
+            self.fields['expedition'].empty_label = '— Select existing Expedition —'
+            self.fields['custom_expedition'] = forms.CharField(
+                required=False,
+                max_length=180,
+                widget=forms.TextInput(attrs={
+                    'class': TAILWIND_INPUT,
+                    'placeholder': 'Enter your Expedition name (e.g. Antarctic Ice Traverse 2026)',
+                }),
+            )
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        if self.enable_custom_location:
+            custom_loc = (self.cleaned_data.get('custom_location') or '').strip()
+            if custom_loc:
+                custom_region = (self.cleaned_data.get('custom_location_region') or '').strip()
+                instance.location = _resolve_custom_location(custom_loc, custom_region)
+
+        if self.enable_custom_expedition:
+            custom_exp = (self.cleaned_data.get('custom_expedition') or '').strip()
+            if custom_exp:
+                instance.expedition = _resolve_custom_expedition(
+                    custom_exp,
+                    location=getattr(instance, 'location', None),
+                )
+
+        if commit:
+            instance.save()
+            self.save_m2m()
+        return instance
+
+
 class LocationForm(forms.ModelForm):
     class Meta:
         model = Location
@@ -37,7 +142,9 @@ class LocationForm(forms.ModelForm):
         }
 
 
-class ExpeditionForm(forms.ModelForm):
+class ExpeditionForm(CustomRelationMixin, forms.ModelForm):
+    enable_custom_location = True
+
     class Meta:
         model = Expedition
         fields = ['expedition_id', 'name', 'location', 'start_date', 'end_date', 'status', 'objective', 'description']
@@ -53,7 +160,9 @@ class ExpeditionForm(forms.ModelForm):
         }
 
 
-class PersonnelForm(forms.ModelForm):
+class PersonnelForm(CustomRelationMixin, forms.ModelForm):
+    enable_custom_expedition = True
+
     class Meta:
         model = Personnel
         fields = ['name', 'email', 'role', 'contact', 'expedition', 'status']
@@ -67,7 +176,10 @@ class PersonnelForm(forms.ModelForm):
         }
 
 
-class AssetForm(forms.ModelForm):
+class AssetForm(CustomRelationMixin, forms.ModelForm):
+    enable_custom_location = True
+    enable_custom_expedition = True
+
     class Meta:
         model = Asset
         fields = [
@@ -88,7 +200,9 @@ class AssetForm(forms.ModelForm):
         }
 
 
-class SupplyForm(forms.ModelForm):
+class SupplyForm(CustomRelationMixin, forms.ModelForm):
+    enable_custom_location = True
+
     class Meta:
         model = Supply
         fields = ['supply_id', 'name', 'category', 'quantity', 'unit', 'minimum_required_quantity', 'location', 'storage_location', 'expiry_date']
@@ -105,7 +219,9 @@ class SupplyForm(forms.ModelForm):
         }
 
 
-class LogisticsForm(forms.ModelForm):
+class LogisticsForm(CustomRelationMixin, forms.ModelForm):
+    enable_custom_expedition = True
+
     class Meta:
         model = Logistics
         fields = ['shipment_id', 'expedition', 'item_description', 'origin', 'destination', 'transport_method', 'dispatch_date', 'expected_arrival', 'status']
@@ -138,7 +254,9 @@ class MaintenanceForm(forms.ModelForm):
         }
 
 
-class TaskForm(forms.ModelForm):
+class TaskForm(CustomRelationMixin, forms.ModelForm):
+    enable_custom_expedition = True
+
     class Meta:
         model = Task
         fields = ['task_id', 'title', 'assigned_personnel', 'expedition', 'priority', 'due_date', 'status', 'description']

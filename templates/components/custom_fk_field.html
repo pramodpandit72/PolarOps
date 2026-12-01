@@ -1,0 +1,54 @@
+{% comment %}
+Reusable selector + custom-entry toggle component for Location / Expedition fields.
+Expected context variables:
+  - field_label: Display label string (e.g. "Base / Location")
+  - select_field: BoundField for the ModelChoiceField select
+  - custom_field: BoundField for the custom text input
+  - extra_field: Optional BoundField (e.g. custom_location_region)
+  - toggle_label: Button label when in select mode (default: "+ Enter your own")
+  - help_note: Helper text shown beneath custom input
+{% endcomment %}
+<div data-custom-entry-wrapper>
+  <div class="flex items-center justify-between gap-2 mb-1.5">
+    <label
+      for="{% if custom_field.value or custom_field.errors %}{{ custom_field.id_for_label }}{% else %}{{ select_field.id_for_label }}{% endif %}"
+      data-custom-label
+      data-select-id="{{ select_field.id_for_label }}"
+      data-custom-id="{{ custom_field.id_for_label }}"
+      class="block text-xs font-bold text-[#0F172A] dark:text-[#E2E8F0]">
+      {{ field_label }}
+    </label>
+    <button
+      type="button"
+      data-custom-toggle
+      data-open-label="{{ toggle_label|default:'+ Enter your own' }}"
+      data-close-label="Choose from list"
+      aria-expanded="{% if custom_field.value or custom_field.errors %}true{% else %}false{% endif %}"
+      class="text-[11px] font-semibold text-[#15803D] dark:text-[#86EFAC] hover:underline shrink-0">
+      {% if custom_field.value or custom_field.errors %}Choose from list{% else %}{{ toggle_label|default:"+ Enter your own" }}{% endif %}
+    </button>
+  </div>
+
+  <div data-select-container {% if custom_field.value or custom_field.errors %}class="hidden"{% endif %}>
+    {{ select_field }}
+    {% if select_field.errors %}
+    <p class="text-[#B91C1C] dark:text-[#FCA5A5] text-xs mt-1">{{ select_field.errors.0 }}</p>
+    {% endif %}
+  </div>
+
+  <div data-custom-container class="{% if not custom_field.value and not custom_field.errors %}hidden {% endif %}space-y-2">
+    {{ custom_field }}
+    {% if custom_field.errors %}
+    <p class="text-[#B91C1C] dark:text-[#FCA5A5] text-xs mt-1">{{ custom_field.errors.0 }}</p>
+    {% endif %}
+    {% if extra_field %}
+    {{ extra_field }}
+    {% if extra_field.errors %}
+    <p class="text-[#B91C1C] dark:text-[#FCA5A5] text-xs mt-1">{{ extra_field.errors.0 }}</p>
+    {% endif %}
+    {% endif %}
+    {% if help_note %}
+    <p class="text-[11px] text-[#475569] dark:text-[#94A3B8]">{{ help_note }}</p>
+    {% endif %}
+  </div>
+</div>
