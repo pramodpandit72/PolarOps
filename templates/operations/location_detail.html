@@ -80,7 +80,7 @@
       </div>
     </div>
     <div class="mt-5 pt-4 border-t border-[#E2E8F0] dark:border-[#334155]">
-      <a href="{% url 'operations:expedition_create' %}" class="btn-primary w-full py-2.5 px-4 text-xs">
+      <a href="{% url 'operations:expedition_create' %}?location={{ location.pk }}&next={{ request.get_full_path|urlencode }}" class="btn-primary w-full py-2.5 px-4 text-xs">
         Launch Expedition Here
       </a>
     </div>

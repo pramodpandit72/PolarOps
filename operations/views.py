@@ -2,7 +2,9 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db.models import Q
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from datetime import timedelta
 
 from .models import (
@@ -15,6 +17,42 @@ from .forms import (
 
 def log_activity(action, details):
     ActivityLog.objects.create(action=action, details=details)
+
+
+def _get_safe_next_url(request):
+    """Validate and return internal ?next= / POST next redirect target if safe."""
+    next_url = (request.POST.get('next') or request.GET.get('next') or '').strip()
+    if next_url and url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return next_url
+    return ''
+
+
+def _get_back_context(request, fallback_url_name, fallback_label, **fallback_kwargs):
+    """Build back_url, back_label, and next_url context for create/edit forms."""
+    next_url = _get_safe_next_url(request)
+    if next_url:
+        if next_url.startswith('/expeditions/'):
+            back_label = 'Back to Expedition'
+        elif next_url.startswith('/assets/'):
+            back_label = 'Back to Asset'
+        elif next_url.startswith('/locations/'):
+            back_label = 'Back to Location'
+        else:
+            back_label = 'Back to Previous Page'
+        back_url = next_url
+    else:
+        back_url = reverse(fallback_url_name, kwargs=fallback_kwargs) if fallback_kwargs else reverse(fallback_url_name)
+        back_label = fallback_label
+    return {'next_url': next_url, 'back_url': back_url, 'back_label': back_label}
+
+
+def _get_initial_relations(request, *keys):
+    """Pre-fill FK dropdown initial values passed via GET query parameters."""
+    return {k: request.GET[k] for k in keys if request.GET.get(k)}
 
 
 # -------------------------------------------------------------------
@@ -108,31 +146,33 @@ def expedition_detail(request, pk):
 
 @login_required
 def expedition_create(request):
+    back_ctx = _get_back_context(request, 'operations:expedition_list', 'Back to Expeditions')
     if request.method == 'POST':
         form = ExpeditionForm(request.POST)
         if form.is_valid():
             exp = form.save()
             log_activity('Expedition Created', f"{exp.name} [{exp.expedition_id}] was created.")
             messages.success(request, f"Expedition '{exp.name}' created successfully.")
-            return redirect('operations:expedition_detail', pk=exp.pk)
+            return redirect(back_ctx['next_url']) if back_ctx['next_url'] else redirect('operations:expedition_detail', pk=exp.pk)
     else:
-        form = ExpeditionForm()
-    return render(request, 'operations/expedition_form.html', {'form': form, 'title': 'Create New Expedition'})
+        form = ExpeditionForm(initial=_get_initial_relations(request, 'location'))
+    return render(request, 'operations/expedition_form.html', {'form': form, 'title': 'Create New Expedition', **back_ctx})
 
 
 @login_required
 def expedition_edit(request, pk):
     exp = get_object_or_404(Expedition, pk=pk)
+    back_ctx = _get_back_context(request, 'operations:expedition_detail', 'Back to Expedition', pk=exp.pk)
     if request.method == 'POST':
         form = ExpeditionForm(request.POST, instance=exp)
         if form.is_valid():
             exp = form.save()
             log_activity('Expedition Updated', f"{exp.name} was updated.")
             messages.success(request, f"Expedition '{exp.name}' updated successfully.")
-            return redirect('operations:expedition_detail', pk=exp.pk)
+            return redirect(back_ctx['next_url']) if back_ctx['next_url'] else redirect('operations:expedition_detail', pk=exp.pk)
     else:
         form = ExpeditionForm(instance=exp)
-    return render(request, 'operations/expedition_form.html', {'form': form, 'title': f"Edit {exp.name}", 'expedition': exp})
+    return render(request, 'operations/expedition_form.html', {'form': form, 'title': f"Edit {exp.name}", 'expedition': exp, **back_ctx})
 
 
 @login_required
@@ -187,31 +227,33 @@ def personnel_list(request):
 
 @login_required
 def personnel_create(request):
+    back_ctx = _get_back_context(request, 'operations:personnel_list', 'Back to Personnel Roster')
     if request.method == 'POST':
         form = PersonnelForm(request.POST)
         if form.is_valid():
             person = form.save()
             log_activity('Personnel Added', f"{person.name} ({person.role}) added to roster.")
             messages.success(request, f"Personnel '{person.name}' added successfully.")
-            return redirect('operations:personnel_list')
+            return redirect(back_ctx['next_url']) if back_ctx['next_url'] else redirect('operations:personnel_list')
     else:
-        form = PersonnelForm()
-    return render(request, 'operations/personnel_form.html', {'form': form, 'title': 'Register New Personnel'})
+        form = PersonnelForm(initial=_get_initial_relations(request, 'expedition'))
+    return render(request, 'operations/personnel_form.html', {'form': form, 'title': 'Register New Personnel', **back_ctx})
 
 
 @login_required
 def personnel_edit(request, pk):
     person = get_object_or_404(Personnel, pk=pk)
+    back_ctx = _get_back_context(request, 'operations:personnel_list', 'Back to Personnel Roster')
     if request.method == 'POST':
         form = PersonnelForm(request.POST, instance=person)
         if form.is_valid():
             person = form.save()
             log_activity('Personnel Updated', f"{person.name} records updated.")
             messages.success(request, f"Personnel '{person.name}' updated successfully.")
-            return redirect('operations:personnel_list')
+            return redirect(back_ctx['next_url']) if back_ctx['next_url'] else redirect('operations:personnel_list')
     else:
         form = PersonnelForm(instance=person)
-    return render(request, 'operations/personnel_form.html', {'form': form, 'title': f"Edit {person.name}", 'person': person})
+    return render(request, 'operations/personnel_form.html', {'form': form, 'title': f"Edit {person.name}", 'person': person, **back_ctx})
 
 
 @login_required
@@ -277,31 +319,33 @@ def asset_detail(request, pk):
 
 @login_required
 def asset_create(request):
+    back_ctx = _get_back_context(request, 'operations:asset_list', 'Back to Equipment Registry')
     if request.method == 'POST':
         form = AssetForm(request.POST)
         if form.is_valid():
             asset = form.save()
             log_activity('Asset Registered', f"Asset {asset.name} [{asset.asset_id}] registered.")
             messages.success(request, f"Asset '{asset.name}' registered successfully.")
-            return redirect('operations:asset_detail', pk=asset.pk)
+            return redirect(back_ctx['next_url']) if back_ctx['next_url'] else redirect('operations:asset_detail', pk=asset.pk)
     else:
-        form = AssetForm()
-    return render(request, 'operations/asset_form.html', {'form': form, 'title': 'Register New Asset'})
+        form = AssetForm(initial=_get_initial_relations(request, 'expedition', 'location'))
+    return render(request, 'operations/asset_form.html', {'form': form, 'title': 'Register New Asset', **back_ctx})
 
 
 @login_required
 def asset_edit(request, pk):
     asset = get_object_or_404(Asset, pk=pk)
+    back_ctx = _get_back_context(request, 'operations:asset_list', 'Back to Equipment Registry')
     if request.method == 'POST':
         form = AssetForm(request.POST, instance=asset)
         if form.is_valid():
             asset = form.save()
             log_activity('Asset Updated', f"Asset {asset.name} updated.")
             messages.success(request, f"Asset '{asset.name}' updated successfully.")
-            return redirect('operations:asset_detail', pk=asset.pk)
+            return redirect(back_ctx['next_url']) if back_ctx['next_url'] else redirect('operations:asset_detail', pk=asset.pk)
     else:
         form = AssetForm(instance=asset)
-    return render(request, 'operations/asset_form.html', {'form': form, 'title': f"Edit {asset.name}", 'asset': asset})
+    return render(request, 'operations/asset_form.html', {'form': form, 'title': f"Edit {asset.name}", 'asset': asset, **back_ctx})
 
 
 @login_required
@@ -420,31 +464,33 @@ def logistics_list(request):
 
 @login_required
 def logistics_create(request):
+    back_ctx = _get_back_context(request, 'operations:logistics_list', 'Back to Logistics & Shipments')
     if request.method == 'POST':
         form = LogisticsForm(request.POST)
         if form.is_valid():
             log = form.save()
             log_activity('Shipment Dispatched', f"Logistics record {log.shipment_id} scheduled.")
             messages.success(request, f"Logistics shipment '{log.shipment_id}' created successfully.")
-            return redirect('operations:logistics_list')
+            return redirect(back_ctx['next_url']) if back_ctx['next_url'] else redirect('operations:logistics_list')
     else:
-        form = LogisticsForm()
-    return render(request, 'operations/logistics_form.html', {'form': form, 'title': 'Create Logistics Shipment'})
+        form = LogisticsForm(initial=_get_initial_relations(request, 'expedition'))
+    return render(request, 'operations/logistics_form.html', {'form': form, 'title': 'Create Logistics Shipment', **back_ctx})
 
 
 @login_required
 def logistics_edit(request, pk):
     log = get_object_or_404(Logistics, pk=pk)
+    back_ctx = _get_back_context(request, 'operations:logistics_list', 'Back to Logistics & Shipments')
     if request.method == 'POST':
         form = LogisticsForm(request.POST, instance=log)
         if form.is_valid():
             log = form.save()
             log_activity('Shipment Updated', f"Logistics {log.shipment_id} updated to {log.status}.")
             messages.success(request, f"Logistics shipment '{log.shipment_id}' updated successfully.")
-            return redirect('operations:logistics_list')
+            return redirect(back_ctx['next_url']) if back_ctx['next_url'] else redirect('operations:logistics_list')
     else:
         form = LogisticsForm(instance=log)
-    return render(request, 'operations/logistics_form.html', {'form': form, 'title': f"Edit Shipment {log.shipment_id}", 'logistics': log})
+    return render(request, 'operations/logistics_form.html', {'form': form, 'title': f"Edit Shipment {log.shipment_id}", 'logistics': log, **back_ctx})
 
 
 @login_required
@@ -487,31 +533,33 @@ def maintenance_list(request):
 
 @login_required
 def maintenance_create(request):
+    back_ctx = _get_back_context(request, 'operations:maintenance_list', 'Back to Maintenance Logs')
     if request.method == 'POST':
         form = MaintenanceForm(request.POST)
         if form.is_valid():
             m = form.save()
             log_activity('Maintenance Scheduled', f"{m.maintenance_id} for {m.asset.name} recorded.")
             messages.success(request, f"Maintenance record '{m.maintenance_id}' created successfully.")
-            return redirect('operations:maintenance_list')
+            return redirect(back_ctx['next_url']) if back_ctx['next_url'] else redirect('operations:maintenance_list')
     else:
-        form = MaintenanceForm()
-    return render(request, 'operations/maintenance_form.html', {'form': form, 'title': 'Log Maintenance Record'})
+        form = MaintenanceForm(initial=_get_initial_relations(request, 'asset'))
+    return render(request, 'operations/maintenance_form.html', {'form': form, 'title': 'Log Maintenance Record', **back_ctx})
 
 
 @login_required
 def maintenance_edit(request, pk):
     m = get_object_or_404(Maintenance, pk=pk)
+    back_ctx = _get_back_context(request, 'operations:maintenance_list', 'Back to Maintenance Logs')
     if request.method == 'POST':
         form = MaintenanceForm(request.POST, instance=m)
         if form.is_valid():
             m = form.save()
             log_activity('Maintenance Updated', f"{m.maintenance_id} updated.")
             messages.success(request, f"Maintenance record '{m.maintenance_id}' updated successfully.")
-            return redirect('operations:maintenance_list')
+            return redirect(back_ctx['next_url']) if back_ctx['next_url'] else redirect('operations:maintenance_list')
     else:
         form = MaintenanceForm(instance=m)
-    return render(request, 'operations/maintenance_form.html', {'form': form, 'title': f"Edit {m.maintenance_id}", 'maintenance': m})
+    return render(request, 'operations/maintenance_form.html', {'form': form, 'title': f"Edit {m.maintenance_id}", 'maintenance': m, **back_ctx})
 
 
 @login_required
@@ -559,31 +607,33 @@ def task_list(request):
 
 @login_required
 def task_create(request):
+    back_ctx = _get_back_context(request, 'operations:task_list', 'Back to Task Registry')
     if request.method == 'POST':
         form = TaskForm(request.POST)
         if form.is_valid():
             t = form.save()
             log_activity('Task Created', f"Task '{t.title}' created with priority {t.priority}.")
             messages.success(request, f"Task '{t.title}' created successfully.")
-            return redirect('operations:task_list')
+            return redirect(back_ctx['next_url']) if back_ctx['next_url'] else redirect('operations:task_list')
     else:
-        form = TaskForm()
-    return render(request, 'operations/task_form.html', {'form': form, 'title': 'Create Operational Task'})
+        form = TaskForm(initial=_get_initial_relations(request, 'expedition', 'assigned_personnel'))
+    return render(request, 'operations/task_form.html', {'form': form, 'title': 'Create Operational Task', **back_ctx})
 
 
 @login_required
 def task_edit(request, pk):
     t = get_object_or_404(Task, pk=pk)
+    back_ctx = _get_back_context(request, 'operations:task_list', 'Back to Task Registry')
     if request.method == 'POST':
         form = TaskForm(request.POST, instance=t)
         if form.is_valid():
             t = form.save()
             log_activity('Task Updated', f"Task '{t.title}' updated.")
             messages.success(request, f"Task '{t.title}' updated successfully.")
-            return redirect('operations:task_list')
+            return redirect(back_ctx['next_url']) if back_ctx['next_url'] else redirect('operations:task_list')
     else:
         form = TaskForm(instance=t)
-    return render(request, 'operations/task_form.html', {'form': form, 'title': f"Edit {t.title}", 'task': t})
+    return render(request, 'operations/task_form.html', {'form': form, 'title': f"Edit {t.title}", 'task': t, **back_ctx})
 
 
 @login_required

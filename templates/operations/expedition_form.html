@@ -6,8 +6,8 @@
 {% block app_content %}
 <div class="max-w-2xl mx-auto">
   <div class="mb-6">
-    <a href="{% url 'operations:expedition_list' %}" class="text-xs text-[#15803D] dark:text-[#86EFAC] font-semibold hover:underline">
-      &larr; Back to Expeditions
+    <a href="{{ back_url|default:'/expeditions/' }}" class="text-xs text-[#15803D] dark:text-[#86EFAC] font-semibold hover:underline">
+      &larr; {{ back_label|default:"Back to Expeditions" }}
     </a>
     <h2 class="text-2xl font-bold text-[#14532D] dark:text-[#DCFCE7] mt-2">{{ title }}</h2>
     <p class="text-xs text-[#475569] dark:text-[#94A3B8] mt-1">Specify polar mission parameters, timelines, and deployment location.</p>
@@ -22,6 +22,7 @@
 
     <form method="post" class="space-y-5">
       {% csrf_token %}
+      {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
 
       <div class="grid sm:grid-cols-2 gap-4">
         <div>
@@ -76,7 +77,7 @@
       </div>
 
       <div class="pt-5 border-t border-[#E2E8F0] dark:border-[#334155] flex justify-end gap-3">
-        <a href="{% url 'operations:expedition_list' %}" class="btn-outline-neutral px-5 py-2.5 text-xs">
+        <a href="{{ back_url|default:'/expeditions/' }}" class="btn-outline-neutral px-5 py-2.5 text-xs">
           Cancel
         </a>
         <button type="submit" class="btn-primary px-6 py-2.5 text-xs">

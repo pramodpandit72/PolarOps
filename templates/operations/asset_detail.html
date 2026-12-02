@@ -111,7 +111,7 @@
       </p>
     </div>
     <div class="space-y-2.5">
-      <a href="{% url 'operations:maintenance_create' %}?asset={{ asset.pk }}" class="btn-primary w-full py-2.5 px-4 text-xs">
+      <a href="{% url 'operations:maintenance_create' %}?asset={{ asset.pk }}&next={{ request.get_full_path|urlencode }}" class="btn-primary w-full py-2.5 px-4 text-xs">
         + Record Service Log
       </a>
       <a href="{% url 'operations:asset_list' %}" class="btn-outline-neutral w-full py-2 px-4 text-xs">
