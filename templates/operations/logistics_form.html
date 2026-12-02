@@ -24,7 +24,7 @@
       {% csrf_token %}
       {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
 
-      <div class="grid sm:grid-cols-2 gap-4">
+      <div class="grid sm:grid-cols-2 gap-4 items-start">
         <div>
           <label for="{{ form.shipment_id.id_for_label }}" class="block text-xs font-bold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">
             Shipment Tracking ID <span class="text-[#B91C1C] dark:text-[#FCA5A5]">*</span>
@@ -32,12 +32,7 @@
           {{ form.shipment_id }}
           {% if form.shipment_id.errors %}<p class="text-[#B91C1C] dark:text-[#FCA5A5] text-xs mt-1">{{ form.shipment_id.errors.0 }}</p>{% endif %}
         </div>
-        <div>
-          <label for="{{ form.transport_method.id_for_label }}" class="block text-xs font-bold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">
-            Transport Method <span class="text-[#B91C1C] dark:text-[#FCA5A5]">*</span>
-          </label>
-          {{ form.transport_method }}
-        </div>
+        {% include 'components/custom_fk_field.html' with field_label="Transport Method" is_required=True select_field=form.transport_method custom_field=form.custom_transport_method toggle_label="+ Enter custom method" help_note="Type your own transport mode (e.g. Polar Drone Airlift)." %}
       </div>
 
       <div>

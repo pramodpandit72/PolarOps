@@ -24,7 +24,7 @@
       {% csrf_token %}
       {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
 
-      <div class="grid sm:grid-cols-2 gap-4">
+      <div class="grid sm:grid-cols-2 gap-4 items-start">
         <div>
           <label for="{{ form.maintenance_id.id_for_label }}" class="block text-xs font-bold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">
             Maintenance Log ID <span class="text-[#B91C1C] dark:text-[#FCA5A5]">*</span>
@@ -32,21 +32,11 @@
           {{ form.maintenance_id }}
           {% if form.maintenance_id.errors %}<p class="text-[#B91C1C] dark:text-[#FCA5A5] text-xs mt-1">{{ form.maintenance_id.errors.0 }}</p>{% endif %}
         </div>
-        <div>
-          <label for="{{ form.asset.id_for_label }}" class="block text-xs font-bold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">
-            Asset / Equipment <span class="text-[#B91C1C] dark:text-[#FCA5A5]">*</span>
-          </label>
-          {{ form.asset }}
-        </div>
+        {% include 'components/custom_fk_field.html' with field_label="Asset / Equipment" is_required=True select_field=form.asset custom_field=form.custom_asset extra_field=form.custom_asset_serial toggle_label="+ Enter custom asset" help_note="Type an asset/equipment name (and optional serial) to register and link it automatically." %}
       </div>
 
-      <div class="grid sm:grid-cols-2 gap-4">
-        <div>
-          <label for="{{ form.maintenance_type.id_for_label }}" class="block text-xs font-bold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">
-            Service Type <span class="text-[#B91C1C] dark:text-[#FCA5A5]">*</span>
-          </label>
-          {{ form.maintenance_type }}
-        </div>
+      <div class="grid sm:grid-cols-2 gap-4 items-start">
+        {% include 'components/custom_fk_field.html' with field_label="Service Type" is_required=True select_field=form.maintenance_type custom_field=form.custom_maintenance_type toggle_label="+ Enter custom service" help_note="Type your own service type (e.g. Thermal Hull Inspection)." %}
         <div>
           <label for="{{ form.status.id_for_label }}" class="block text-xs font-bold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">
             Record Status <span class="text-[#B91C1C] dark:text-[#FCA5A5]">*</span>

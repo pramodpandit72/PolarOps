@@ -93,13 +93,61 @@ def _resolve_custom_personnel(name, role='', expedition=None):
     )
 
 
+def _resolve_custom_asset(name, serial_number=''):
+    """Return an existing Asset matching name (case-insensitive) or create a new one."""
+    clean_name = name.strip()
+    existing = Asset.objects.filter(name__iexact=clean_name).first()
+    if existing:
+        return existing
+    return Asset.objects.create(
+        asset_id=_generate_unique_code(Asset, 'asset_id', 'AST'),
+        name=clean_name,
+        serial_number=(serial_number or '').strip(),
+        category='Other',
+        status='Available',
+    )
+
+
 class CustomRelationMixin:
     """Allow ModelForms to accept either predefined/FK selections or custom-entered values."""
 
     enable_custom_location = False
     enable_custom_expedition = False
     enable_custom_assigned_personnel = False
+    enable_custom_asset = False
     enable_custom_role = False
+    enable_custom_transport_method = False
+    enable_custom_maintenance_type = False
+
+    _CUSTOM_CHOICE_SPECS = (
+        (
+            'enable_custom_role',
+            'role',
+            'custom_role',
+            Personnel.ROLE_CHOICES,
+            '— Select a Role —',
+            'Enter your custom Role (e.g. Ice Core Specialist)',
+            'Please select a role or enter a custom role.',
+        ),
+        (
+            'enable_custom_transport_method',
+            'transport_method',
+            'custom_transport_method',
+            Logistics.TRANSPORT_CHOICES,
+            '— Select Transport Method —',
+            'Enter custom Transport Method (e.g. Polar Drone Airlift)',
+            'Please select a transport method or enter a custom one.',
+        ),
+        (
+            'enable_custom_maintenance_type',
+            'maintenance_type',
+            'custom_maintenance_type',
+            Maintenance.TYPE_CHOICES,
+            '— Select Service Type —',
+            'Enter custom Service Type (e.g. Thermal Hull Inspection)',
+            'Please select a service type or enter a custom one.',
+        ),
+    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -168,37 +216,73 @@ class CustomRelationMixin:
                 }),
             )
 
-        if self.enable_custom_role and 'role' in self.fields:
-            role_choices = [('', '— Select a Role —')] + list(Personnel.ROLE_CHOICES)
-            self.fields['role'] = forms.ChoiceField(
+        if self.enable_custom_asset and 'asset' in self.fields:
+            self.fields['asset'].required = False
+            self.fields['asset'].empty_label = '— Select existing Asset / Equipment —'
+            self.fields['custom_asset'] = forms.CharField(
                 required=False,
-                choices=role_choices,
-                widget=forms.Select(attrs={'class': TAILWIND_SELECT}),
-            )
-            self.fields['custom_role'] = forms.CharField(
-                required=False,
-                max_length=50,
+                max_length=150,
                 widget=forms.TextInput(attrs={
                     'class': TAILWIND_INPUT,
-                    'placeholder': 'Enter your custom Role (e.g. Ice Core Specialist)',
+                    'placeholder': 'Enter Asset / Equipment name (e.g. Portable Ice Radar Unit)',
                 }),
             )
-            if self.instance and self.instance.pk and self.instance.role:
-                predefined = {val for val, _ in Personnel.ROLE_CHOICES}
-                if self.instance.role not in predefined:
-                    self.fields['custom_role'].initial = self.instance.role
-                    self.initial['role'] = ''
+            self.fields['custom_asset_serial'] = forms.CharField(
+                required=False,
+                max_length=100,
+                widget=forms.TextInput(attrs={
+                    'class': TAILWIND_INPUT,
+                    'placeholder': 'Serial Number (optional, e.g. SN-402)',
+                }),
+            )
+
+        for flag, field_name, custom_name, choices, empty_opt, placeholder, _ in self._CUSTOM_CHOICE_SPECS:
+            if getattr(self, flag) and field_name in self.fields:
+                self.fields[field_name] = forms.ChoiceField(
+                    required=False,
+                    choices=[('', empty_opt)] + list(choices),
+                    widget=forms.Select(attrs={'class': TAILWIND_SELECT}),
+                )
+                self.fields[custom_name] = forms.CharField(
+                    required=False,
+                    max_length=50,
+                    widget=forms.TextInput(attrs={
+                        'class': TAILWIND_INPUT,
+                        'placeholder': placeholder,
+                    }),
+                )
+                if self.instance and self.instance.pk:
+                    current_val = getattr(self.instance, field_name, '')
+                    predefined = {val for val, _ in choices}
+                    if current_val and current_val not in predefined:
+                        self.fields[custom_name].initial = current_val
+                        self.initial[field_name] = ''
 
     def clean(self):
         cleaned_data = super().clean()
-        if self.enable_custom_role:
-            custom_role = (cleaned_data.get('custom_role') or '').strip()
-            selected_role = (cleaned_data.get('role') or '').strip()
-            if custom_role:
-                cleaned_data['role'] = custom_role
-            elif not selected_role:
-                self.add_error('role', 'Please select a role or enter a custom role.')
+        for flag, field_name, custom_name, _, _, _, error_msg in self._CUSTOM_CHOICE_SPECS:
+            if getattr(self, flag) and field_name in self.fields:
+                custom_val = (cleaned_data.get(custom_name) or '').strip()
+                selected_val = (cleaned_data.get(field_name) or '').strip()
+                if custom_val:
+                    cleaned_data[field_name] = custom_val
+                elif not selected_val:
+                    self.add_error(field_name, error_msg)
+
+        if self.enable_custom_asset and 'asset' in self.fields:
+            custom_asset_name = (cleaned_data.get('custom_asset') or '').strip()
+            selected_asset = cleaned_data.get('asset')
+            if not selected_asset and not custom_asset_name:
+                self.add_error('asset', 'Please select an Asset / Equipment or enter a custom one.')
+
         return cleaned_data
+
+    def _get_validation_exclusions(self):
+        exclude = super()._get_validation_exclusions()
+        if self.enable_custom_asset and (self.cleaned_data.get('custom_asset') or '').strip():
+            if 'asset' not in exclude:
+                exclude.append('asset')
+        return exclude
 
     def save(self, commit=True):
         instance = super().save(commit=False)
@@ -232,6 +316,12 @@ class CustomRelationMixin:
                     role=custom_person_role,
                     expedition=getattr(instance, 'expedition', None),
                 )
+
+        if self.enable_custom_asset:
+            custom_asset_name = (self.cleaned_data.get('custom_asset') or '').strip()
+            if custom_asset_name:
+                custom_serial = (self.cleaned_data.get('custom_asset_serial') or '').strip()
+                instance.asset = _resolve_custom_asset(custom_asset_name, serial_number=custom_serial)
 
         if commit:
             instance.save()
@@ -334,6 +424,7 @@ class SupplyForm(CustomRelationMixin, forms.ModelForm):
 
 class LogisticsForm(CustomRelationMixin, forms.ModelForm):
     enable_custom_expedition = True
+    enable_custom_transport_method = True
 
     class Meta:
         model = Logistics
@@ -351,7 +442,10 @@ class LogisticsForm(CustomRelationMixin, forms.ModelForm):
         }
 
 
-class MaintenanceForm(forms.ModelForm):
+class MaintenanceForm(CustomRelationMixin, forms.ModelForm):
+    enable_custom_asset = True
+    enable_custom_maintenance_type = True
+
     class Meta:
         model = Maintenance
         fields = ['maintenance_id', 'asset', 'maintenance_type', 'maintenance_date', 'next_maintenance_date', 'status', 'description', 'notes']

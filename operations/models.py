@@ -196,7 +196,7 @@ class Logistics(models.Model):
     item_description = models.CharField(max_length=200)
     origin = models.CharField(max_length=150)
     destination = models.CharField(max_length=150)
-    transport_method = models.CharField(max_length=50, choices=TRANSPORT_CHOICES, default='Twin Otter Cargo Flight')
+    transport_method = models.CharField(max_length=50, default='Twin Otter Cargo Flight')
     dispatch_date = models.DateField(null=True, blank=True)
     expected_arrival = models.DateField(null=True, blank=True)
     status = models.CharField(max_length=30, choices=STATUS_CHOICES, default='Planned')
@@ -227,7 +227,7 @@ class Maintenance(models.Model):
 
     maintenance_id = models.CharField(max_length=50, unique=True)
     asset = models.ForeignKey(Asset, on_delete=models.CASCADE, related_name='maintenance_records')
-    maintenance_type = models.CharField(max_length=50, choices=TYPE_CHOICES, default='Scheduled Service')
+    maintenance_type = models.CharField(max_length=50, default='Scheduled Service')
     description = models.TextField()
     maintenance_date = models.DateField()
     next_maintenance_date = models.DateField(null=True, blank=True)
