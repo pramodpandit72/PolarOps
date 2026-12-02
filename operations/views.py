@@ -21,10 +21,10 @@ from .forms import (
 )
 
 
-def __get_object_or_404(model, **kwargs):
+def _get_object_or_404(model, **kwargs):
     """Wrap get_object_or_404 so invalid MongoDB ObjectIds return 404 instead of 500."""
     try:
-        return _get_object_or_404(model, **kwargs)
+        return get_object_or_404(model, **kwargs)
     except (ValidationError, ValueError):
         raise Http404(f"{model.__name__} not found")
 
