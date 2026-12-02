@@ -67,11 +67,37 @@ def _resolve_custom_expedition(name, location=None):
     )
 
 
+def _generate_unique_personnel_email():
+    """Generate a unique placeholder email for auto-created Personnel entries."""
+    while True:
+        candidate = f"field-{uuid.uuid4().hex[:8]}@polarops.local"
+        if not Personnel.objects.filter(email=candidate).exists():
+            return candidate
+
+
+def _resolve_custom_personnel(name, role='', expedition=None):
+    """Return an existing Personnel matching name (case-insensitive) or create a new one."""
+    clean_name = name.strip()
+    existing = Personnel.objects.filter(name__iexact=clean_name).first()
+    if existing:
+        return existing
+    clean_role = (role or '').strip() or 'Researcher'
+    return Personnel.objects.create(
+        name=clean_name,
+        email=_generate_unique_personnel_email(),
+        role=clean_role,
+        expedition=expedition,
+        status='Active',
+    )
+
+
 class CustomRelationMixin:
-    """Allow ModelForms to accept either an existing FK selection or a custom-entered name."""
+    """Allow ModelForms to accept either predefined/FK selections or custom-entered values."""
 
     enable_custom_location = False
     enable_custom_expedition = False
+    enable_custom_assigned_personnel = False
+    enable_custom_role = False
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -105,6 +131,57 @@ class CustomRelationMixin:
                 }),
             )
 
+        if self.enable_custom_assigned_personnel and 'assigned_personnel' in self.fields:
+            self.fields['assigned_personnel'].empty_label = '— Select existing Personnel —'
+            self.fields['custom_assigned_personnel'] = forms.CharField(
+                required=False,
+                max_length=150,
+                widget=forms.TextInput(attrs={
+                    'class': TAILWIND_INPUT,
+                    'placeholder': 'Enter personnel full name (e.g. Dr. Elena Vance)',
+                }),
+            )
+            self.fields['custom_assigned_personnel_role'] = forms.CharField(
+                required=False,
+                max_length=50,
+                widget=forms.TextInput(attrs={
+                    'class': TAILWIND_INPUT,
+                    'placeholder': 'Role (optional, e.g. Field Glaciologist)',
+                }),
+            )
+
+        if self.enable_custom_role and 'role' in self.fields:
+            role_choices = [('', '— Select a Role —')] + list(Personnel.ROLE_CHOICES)
+            self.fields['role'] = forms.ChoiceField(
+                required=False,
+                choices=role_choices,
+                widget=forms.Select(attrs={'class': TAILWIND_SELECT}),
+            )
+            self.fields['custom_role'] = forms.CharField(
+                required=False,
+                max_length=50,
+                widget=forms.TextInput(attrs={
+                    'class': TAILWIND_INPUT,
+                    'placeholder': 'Enter your custom Role (e.g. Ice Core Specialist)',
+                }),
+            )
+            if self.instance and self.instance.pk and self.instance.role:
+                predefined = {val for val, _ in Personnel.ROLE_CHOICES}
+                if self.instance.role not in predefined:
+                    self.fields['custom_role'].initial = self.instance.role
+                    self.initial['role'] = ''
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if self.enable_custom_role:
+            custom_role = (cleaned_data.get('custom_role') or '').strip()
+            selected_role = (cleaned_data.get('role') or '').strip()
+            if custom_role:
+                cleaned_data['role'] = custom_role
+            elif not selected_role:
+                self.add_error('role', 'Please select a role or enter a custom role.')
+        return cleaned_data
+
     def save(self, commit=True):
         instance = super().save(commit=False)
         if self.enable_custom_location:
@@ -119,6 +196,16 @@ class CustomRelationMixin:
                 instance.expedition = _resolve_custom_expedition(
                     custom_exp,
                     location=getattr(instance, 'location', None),
+                )
+
+        if self.enable_custom_assigned_personnel:
+            custom_person = (self.cleaned_data.get('custom_assigned_personnel') or '').strip()
+            if custom_person:
+                custom_person_role = (self.cleaned_data.get('custom_assigned_personnel_role') or '').strip()
+                instance.assigned_personnel = _resolve_custom_personnel(
+                    custom_person,
+                    role=custom_person_role,
+                    expedition=getattr(instance, 'expedition', None),
                 )
 
         if commit:
@@ -162,6 +249,7 @@ class ExpeditionForm(CustomRelationMixin, forms.ModelForm):
 
 class PersonnelForm(CustomRelationMixin, forms.ModelForm):
     enable_custom_expedition = True
+    enable_custom_role = True
 
     class Meta:
         model = Personnel
@@ -255,6 +343,7 @@ class MaintenanceForm(forms.ModelForm):
 
 
 class TaskForm(CustomRelationMixin, forms.ModelForm):
+    enable_custom_assigned_personnel = True
     enable_custom_expedition = True
 
     class Meta:

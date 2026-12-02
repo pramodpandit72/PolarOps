@@ -39,13 +39,8 @@
         {% if form.email.errors %}<p class="text-[#B91C1C] dark:text-[#FCA5A5] text-xs mt-1">{{ form.email.errors.0 }}</p>{% endif %}
       </div>
 
-      <div class="grid sm:grid-cols-2 gap-4">
-        <div>
-          <label for="{{ form.role.id_for_label }}" class="block text-xs font-bold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">
-            Role <span class="text-[#B91C1C] dark:text-[#FCA5A5]">*</span>
-          </label>
-          {{ form.role }}
-        </div>
+      <div class="grid sm:grid-cols-2 gap-4 items-start">
+        {% include 'components/custom_fk_field.html' with field_label="Role" is_required=True select_field=form.role custom_field=form.custom_role toggle_label="+ Enter custom role" help_note="Type any custom role title (e.g. Ice Core Specialist)." %}
         <div>
           <label for="{{ form.status.id_for_label }}" class="block text-xs font-bold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">Status</label>
           {{ form.status }}

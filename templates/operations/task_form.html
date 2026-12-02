@@ -48,10 +48,7 @@
       </div>
 
       <div class="grid sm:grid-cols-2 gap-4 items-start">
-        <div>
-          <label for="{{ form.assigned_personnel.id_for_label }}" class="block text-xs font-bold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">Assigned Personnel</label>
-          {{ form.assigned_personnel }}
-        </div>
+        {% include 'components/custom_fk_field.html' with field_label="Assigned Personnel" select_field=form.assigned_personnel custom_field=form.custom_assigned_personnel extra_field=form.custom_assigned_personnel_role toggle_label="+ Enter custom personnel" help_note="Type a person's full name (and optional role) to register and assign them automatically." %}
         {% include 'components/custom_fk_field.html' with field_label="Assigned Expedition" select_field=form.expedition custom_field=form.custom_expedition toggle_label="+ Enter custom expedition" help_note="Type your own expedition name to create and link it automatically." %}
       </div>
 

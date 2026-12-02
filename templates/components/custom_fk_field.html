@@ -16,7 +16,7 @@ Expected context variables:
       data-select-id="{{ select_field.id_for_label }}"
       data-custom-id="{{ custom_field.id_for_label }}"
       class="block text-xs font-bold text-[#0F172A] dark:text-[#E2E8F0]">
-      {{ field_label }}
+      {{ field_label }}{% if is_required %} <span class="text-[#B91C1C] dark:text-[#FCA5A5]">*</span>{% endif %}
     </label>
     <button
       type="button"

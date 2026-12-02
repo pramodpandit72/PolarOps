@@ -167,12 +167,19 @@ def personnel_list(request):
     if status:
         personnel = personnel.filter(status=status)
 
+    predefined_roles = [val for val, _ in Personnel.ROLE_CHOICES]
+    custom_roles = sorted({
+        r for r in Personnel.objects.values_list('role', flat=True)
+        if r and r not in predefined_roles
+    })
+    role_choices = list(Personnel.ROLE_CHOICES) + [(r, r) for r in custom_roles]
+
     context = {
         'personnel_list': personnel,
         'q': q,
         'role_filter': role,
         'status_filter': status,
-        'role_choices': Personnel.ROLE_CHOICES,
+        'role_choices': role_choices,
         'status_choices': Personnel.STATUS_CHOICES,
     }
     return render(request, 'operations/personnel_list.html', context)
