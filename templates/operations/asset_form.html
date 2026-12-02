@@ -2,6 +2,7 @@
 
 {% block title %}{{ title }} | PolarOps{% endblock %}
 {% block page_title %}{{ title }}{% endblock %}
+{% block extra_head %}{% include 'components/leaflet_head.html' %}{% endblock %}
 
 {% block app_content %}
 <div class="max-w-2xl mx-auto">
@@ -62,7 +63,7 @@
       </div>
 
       <div class="grid sm:grid-cols-2 gap-4 items-start">
-        {% include 'components/custom_fk_field.html' with field_label="Base / Location" select_field=form.location custom_field=form.custom_location extra_field=form.custom_location_region toggle_label="+ Enter custom location" help_note="Creates and links a new Base / Location automatically." %}
+        {% include 'components/custom_fk_field.html' with field_label="Base / Location" select_field=form.location custom_field=form.custom_location extra_field=form.custom_location_region lat_field=form.custom_location_latitude lng_field=form.custom_location_longitude enable_map=True toggle_label="+ Enter custom location" help_note="Creates and links a new Base / Location (with optional map coordinates)." %}
         {% include 'components/custom_fk_field.html' with field_label="Assigned Expedition" select_field=form.expedition custom_field=form.custom_expedition toggle_label="+ Enter custom expedition" help_note="Creates and links a new Expedition record automatically." %}
       </div>
 
@@ -93,3 +94,4 @@
   </div>
 </div>
 {% endblock %}
+{% block extra_scripts %}{% include 'components/leaflet_scripts.html' %}{% endblock %}

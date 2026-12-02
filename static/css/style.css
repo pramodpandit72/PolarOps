@@ -370,3 +370,15 @@ input:disabled,
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- Leaflet Map Polishing ---------- */
+.polarops-map-pin {
+  background: transparent;
+  border: 0;
+}
+.leaflet-container {
+  font-family: 'Inter', 'Noto Sans', system-ui, sans-serif;
+}
+.leaflet-popup-content-wrapper {
+  border-radius: 0.5rem;
+}

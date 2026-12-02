@@ -2,6 +2,7 @@
 
 {% block title %}{{ title }} | PolarOps{% endblock %}
 {% block page_title %}{{ title }}{% endblock %}
+{% block extra_head %}{% include 'components/leaflet_head.html' %}{% endblock %}
 
 {% block app_content %}
 <div class="max-w-2xl mx-auto">
@@ -65,6 +66,8 @@
         </div>
       </div>
 
+      {% include 'components/location_picker_map.html' with lat_input_id=form.latitude.id_for_label lng_input_id=form.longitude.id_for_label name_input_id=form.name.id_for_label region_input_id=form.region.id_for_label map_height="h-72" %}
+
       <div>
         <label for="{{ form.description.id_for_label }}" class="block text-xs font-bold text-[#0F172A] dark:text-[#E2E8F0] mb-1.5">Operational Notes (Optional)</label>
         {{ form.description }}
@@ -82,3 +85,4 @@
   </div>
 </div>
 {% endblock %}
+{% block extra_scripts %}{% include 'components/leaflet_scripts.html' %}{% endblock %}

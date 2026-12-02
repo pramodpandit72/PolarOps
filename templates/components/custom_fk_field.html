@@ -47,6 +47,15 @@ Expected context variables:
     <p class="text-[#B91C1C] dark:text-[#FCA5A5] text-xs mt-1">{{ extra_field.errors.0 }}</p>
     {% endif %}
     {% endif %}
+    {% if lat_field and lng_field %}
+    <div class="grid grid-cols-2 gap-2">
+      {{ lat_field }}
+      {{ lng_field }}
+    </div>
+    {% endif %}
+    {% if enable_map and lat_field and lng_field %}
+      {% include 'components/location_picker_map.html' with lat_input_id=lat_field.id_for_label lng_input_id=lng_field.id_for_label name_input_id=custom_field.id_for_label region_input_id=extra_field.id_for_label collapsible=True map_height="h-56" %}
+    {% endif %}
     {% if help_note %}
     <p class="text-[11px] text-[#475569] dark:text-[#94A3B8]">{{ help_note }}</p>
     {% endif %}

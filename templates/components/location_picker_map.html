@@ -1,0 +1,86 @@
+{% comment %}
+Reusable Interactive Coordinate Picker Map (Leaflet + OpenStreetMap).
+Expected context variables:
+  - lat_input_id: DOM id of latitude input
+  - lng_input_id: DOM id of longitude input
+  - name_input_id: Optional DOM id of location name input
+  - region_input_id: Optional DOM id of region input
+  - collapsible: Optional boolean (starts collapsed behind a toggle button)
+  - map_height: Optional height class (default: "h-72")
+{% endcomment %}
+<div
+  data-location-picker
+  data-lat-input="{{ lat_input_id }}"
+  data-lng-input="{{ lng_input_id }}"
+  {% if name_input_id %}data-name-input="{{ name_input_id }}"{% endif %}
+  {% if region_input_id %}data-region-input="{{ region_input_id }}"{% endif %}
+  class="rounded-md border border-[#E2E8F0] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#111C2E] p-3 space-y-2.5">
+
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <span class="text-xs font-bold text-[#14532D] dark:text-[#DCFCE7] inline-flex items-center gap-1.5">
+      <svg class="w-4 h-4 text-[#15803D] dark:text-[#4ADE80]" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
+      </svg>
+      <span>Interactive Location &amp; Coordinate Map</span>
+    </span>
+    <div class="flex items-center gap-2">
+      <button type="button" data-map-gps
+        class="btn-secondary px-2.5 py-1 text-[11px]">
+        Use My GPS
+      </button>
+      {% if collapsible %}
+      <button type="button" data-map-collapse-btn aria-expanded="false"
+        class="btn-outline-neutral px-2.5 py-1 text-[11px]">
+        Show Map
+      </button>
+      {% endif %}
+    </div>
+  </div>
+
+  <div data-map-panel {% if collapsible %}class="hidden space-y-2.5"{% else %}class="space-y-2.5"{% endif %}>
+    <!-- Place Search + Polar Presets -->
+    <div class="flex flex-col sm:flex-row gap-2">
+      <div class="flex-1 flex gap-1.5">
+        <input type="text" data-map-search
+          placeholder="Search place or station (e.g. Ny-Ålesund, McMurdo, Bharati Antarctica)..."
+          class="flex-1 h-9 px-3 rounded-md border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1220] text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400 text-xs focus:outline-none focus:border-[#15803D]">
+        <button type="button" data-map-search-btn class="btn-primary h-9 px-3 text-xs shrink-0">
+          Search
+        </button>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+      <span class="text-[#475569] dark:text-[#94A3B8] font-medium">Quick jump:</span>
+      <button type="button" data-map-preset data-lat="78.923500" data-lng="11.909900" data-region="Svalbard Archipelago"
+        class="px-2 py-0.5 rounded bg-white dark:bg-[#17263A] border border-[#E2E8F0] dark:border-[#334155] text-[#14532D] dark:text-[#DCFCE7] hover:border-[#15803D]">
+        Svalbard (Arctic)
+      </button>
+      <button type="button" data-map-preset data-lat="72.579600" data-lng="-38.459200" data-region="Central Greenland Ice Sheet"
+        class="px-2 py-0.5 rounded bg-white dark:bg-[#17263A] border border-[#E2E8F0] dark:border-[#334155] text-[#14532D] dark:text-[#DCFCE7] hover:border-[#15803D]">
+        Summit (Greenland)
+      </button>
+      <button type="button" data-map-preset data-lat="-77.841900" data-lng="166.686300" data-region="Ross Island, Antarctica"
+        class="px-2 py-0.5 rounded bg-white dark:bg-[#17263A] border border-[#E2E8F0] dark:border-[#334155] text-[#14532D] dark:text-[#DCFCE7] hover:border-[#15803D]">
+        McMurdo (Antarctica)
+      </button>
+      <button type="button" data-map-preset data-lat="-69.408300" data-lng="76.187200" data-region="Larsemann Hills, East Antarctica"
+        class="px-2 py-0.5 rounded bg-white dark:bg-[#17263A] border border-[#E2E8F0] dark:border-[#334155] text-[#14532D] dark:text-[#DCFCE7] hover:border-[#15803D]">
+        Bharati (East Antarctica)
+      </button>
+    </div>
+
+    <p data-map-status class="hidden text-[11px] text-[#0F766E] dark:text-[#5EEAD4] font-medium"></p>
+
+    <!-- Map Canvas & Coordinate Bar -->
+    <div class="rounded-md overflow-hidden border border-[#CBD5E1] dark:border-[#334155]">
+      <div class="relative w-full {{ map_height|default:'h-72' }} bg-[#E2E8F0] dark:bg-[#0B1220]">
+        <div data-map-canvas class="w-full h-full z-10"></div>
+      </div>
+      <div class="bg-[#0F172A] dark:bg-[#0B1220] text-white text-[11px] px-3 py-1.5 flex items-center justify-between gap-2 border-t border-[#334155]">
+        <span>Click map or drag pin to pick exact coordinates</span>
+        <span data-map-readout class="font-mono font-bold text-[#86EFAC] shrink-0">No coordinates selected</span>
+      </div>
+    </div>
+  </div>
+</div>

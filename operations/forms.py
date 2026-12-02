@@ -35,7 +35,7 @@ def _generate_unique_code(model_cls, field_name, prefix):
             return candidate
 
 
-def _resolve_custom_location(name, region=''):
+def _resolve_custom_location(name, region='', latitude='', longitude=''):
     """Return an existing Location matching name (case-insensitive) or create a new one."""
     clean_name = name.strip()
     existing = Location.objects.filter(name__iexact=clean_name).first()
@@ -46,6 +46,8 @@ def _resolve_custom_location(name, region=''):
         location_id=_generate_unique_code(Location, 'location_id', 'LOC'),
         name=clean_name,
         region=clean_region,
+        latitude=(latitude or '').strip(),
+        longitude=(longitude or '').strip(),
         location_type='Field Location',
     )
 
@@ -119,6 +121,22 @@ class CustomRelationMixin:
                     'placeholder': 'Region / Coordinates (optional, e.g. East Antarctica)',
                 }),
             )
+            self.fields['custom_location_latitude'] = forms.CharField(
+                required=False,
+                max_length=50,
+                widget=forms.TextInput(attrs={
+                    'class': TAILWIND_INPUT,
+                    'placeholder': 'Latitude (optional, e.g. 78.9235)',
+                }),
+            )
+            self.fields['custom_location_longitude'] = forms.CharField(
+                required=False,
+                max_length=50,
+                widget=forms.TextInput(attrs={
+                    'class': TAILWIND_INPUT,
+                    'placeholder': 'Longitude (optional, e.g. 11.9099)',
+                }),
+            )
 
         if self.enable_custom_expedition and 'expedition' in self.fields:
             self.fields['expedition'].empty_label = '— Select existing Expedition —'
@@ -188,7 +206,14 @@ class CustomRelationMixin:
             custom_loc = (self.cleaned_data.get('custom_location') or '').strip()
             if custom_loc:
                 custom_region = (self.cleaned_data.get('custom_location_region') or '').strip()
-                instance.location = _resolve_custom_location(custom_loc, custom_region)
+                custom_lat = (self.cleaned_data.get('custom_location_latitude') or '').strip()
+                custom_lng = (self.cleaned_data.get('custom_location_longitude') or '').strip()
+                instance.location = _resolve_custom_location(
+                    custom_loc,
+                    custom_region,
+                    latitude=custom_lat,
+                    longitude=custom_lng,
+                )
 
         if self.enable_custom_expedition:
             custom_exp = (self.cleaned_data.get('custom_expedition') or '').strip()

@@ -1,3 +1,9 @@
+import json
+import urllib.parse
+import urllib.request
+
+from django.core.exceptions import ValidationError
+from django.http import Http404, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
@@ -13,6 +19,14 @@ from .models import (
 from .forms import (
     LocationForm, ExpeditionForm, PersonnelForm, AssetForm, SupplyForm, LogisticsForm, MaintenanceForm, TaskForm
 )
+
+
+def __get_object_or_404(model, **kwargs):
+    """Wrap get_object_or_404 so invalid MongoDB ObjectIds return 404 instead of 500."""
+    try:
+        return _get_object_or_404(model, **kwargs)
+    except (ValidationError, ValueError):
+        raise Http404(f"{model.__name__} not found")
 
 
 def log_activity(action, details):
@@ -128,7 +142,7 @@ def expedition_list(request):
 
 @login_required
 def expedition_detail(request, pk):
-    expedition = get_object_or_404(Expedition, pk=pk)
+    expedition = _get_object_or_404(Expedition, pk=pk)
     assigned_personnel = expedition.personnel.all()
     assigned_assets = expedition.assets.all()
     assigned_tasks = expedition.tasks.all()
@@ -161,7 +175,7 @@ def expedition_create(request):
 
 @login_required
 def expedition_edit(request, pk):
-    exp = get_object_or_404(Expedition, pk=pk)
+    exp = _get_object_or_404(Expedition, pk=pk)
     back_ctx = _get_back_context(request, 'operations:expedition_detail', 'Back to Expedition', pk=exp.pk)
     if request.method == 'POST':
         form = ExpeditionForm(request.POST, instance=exp)
@@ -177,7 +191,7 @@ def expedition_edit(request, pk):
 
 @login_required
 def expedition_delete(request, pk):
-    exp = get_object_or_404(Expedition, pk=pk)
+    exp = _get_object_or_404(Expedition, pk=pk)
     if request.method == 'POST':
         name = exp.name
         exp.delete()
@@ -242,7 +256,7 @@ def personnel_create(request):
 
 @login_required
 def personnel_edit(request, pk):
-    person = get_object_or_404(Personnel, pk=pk)
+    person = _get_object_or_404(Personnel, pk=pk)
     back_ctx = _get_back_context(request, 'operations:personnel_list', 'Back to Personnel Roster')
     if request.method == 'POST':
         form = PersonnelForm(request.POST, instance=person)
@@ -258,7 +272,7 @@ def personnel_edit(request, pk):
 
 @login_required
 def personnel_delete(request, pk):
-    person = get_object_or_404(Personnel, pk=pk)
+    person = _get_object_or_404(Personnel, pk=pk)
     if request.method == 'POST':
         name = person.name
         person.delete()
@@ -307,7 +321,7 @@ def asset_list(request):
 
 @login_required
 def asset_detail(request, pk):
-    asset = get_object_or_404(Asset, pk=pk)
+    asset = _get_object_or_404(Asset, pk=pk)
     maintenance_records = asset.maintenance_records.all()
 
     context = {
@@ -334,7 +348,7 @@ def asset_create(request):
 
 @login_required
 def asset_edit(request, pk):
-    asset = get_object_or_404(Asset, pk=pk)
+    asset = _get_object_or_404(Asset, pk=pk)
     back_ctx = _get_back_context(request, 'operations:asset_list', 'Back to Equipment Registry')
     if request.method == 'POST':
         form = AssetForm(request.POST, instance=asset)
@@ -350,7 +364,7 @@ def asset_edit(request, pk):
 
 @login_required
 def asset_delete(request, pk):
-    asset = get_object_or_404(Asset, pk=pk)
+    asset = _get_object_or_404(Asset, pk=pk)
     if request.method == 'POST':
         name = asset.name
         asset.delete()
@@ -408,7 +422,7 @@ def supply_create(request):
 
 @login_required
 def supply_edit(request, pk):
-    supply = get_object_or_404(Supply, pk=pk)
+    supply = _get_object_or_404(Supply, pk=pk)
     if request.method == 'POST':
         form = SupplyForm(request.POST, instance=supply)
         if form.is_valid():
@@ -423,7 +437,7 @@ def supply_edit(request, pk):
 
 @login_required
 def supply_delete(request, pk):
-    supply = get_object_or_404(Supply, pk=pk)
+    supply = _get_object_or_404(Supply, pk=pk)
     if request.method == 'POST':
         name = supply.name
         supply.delete()
@@ -479,7 +493,7 @@ def logistics_create(request):
 
 @login_required
 def logistics_edit(request, pk):
-    log = get_object_or_404(Logistics, pk=pk)
+    log = _get_object_or_404(Logistics, pk=pk)
     back_ctx = _get_back_context(request, 'operations:logistics_list', 'Back to Logistics & Shipments')
     if request.method == 'POST':
         form = LogisticsForm(request.POST, instance=log)
@@ -495,7 +509,7 @@ def logistics_edit(request, pk):
 
 @login_required
 def logistics_delete(request, pk):
-    log = get_object_or_404(Logistics, pk=pk)
+    log = _get_object_or_404(Logistics, pk=pk)
     if request.method == 'POST':
         sid = log.shipment_id
         log.delete()
@@ -548,7 +562,7 @@ def maintenance_create(request):
 
 @login_required
 def maintenance_edit(request, pk):
-    m = get_object_or_404(Maintenance, pk=pk)
+    m = _get_object_or_404(Maintenance, pk=pk)
     back_ctx = _get_back_context(request, 'operations:maintenance_list', 'Back to Maintenance Logs')
     if request.method == 'POST':
         form = MaintenanceForm(request.POST, instance=m)
@@ -564,7 +578,7 @@ def maintenance_edit(request, pk):
 
 @login_required
 def maintenance_delete(request, pk):
-    m = get_object_or_404(Maintenance, pk=pk)
+    m = _get_object_or_404(Maintenance, pk=pk)
     if request.method == 'POST':
         mid = m.maintenance_id
         m.delete()
@@ -622,7 +636,7 @@ def task_create(request):
 
 @login_required
 def task_edit(request, pk):
-    t = get_object_or_404(Task, pk=pk)
+    t = _get_object_or_404(Task, pk=pk)
     back_ctx = _get_back_context(request, 'operations:task_list', 'Back to Task Registry')
     if request.method == 'POST':
         form = TaskForm(request.POST, instance=t)
@@ -638,7 +652,7 @@ def task_edit(request, pk):
 
 @login_required
 def task_toggle_complete(request, pk):
-    t = get_object_or_404(Task, pk=pk)
+    t = _get_object_or_404(Task, pk=pk)
     if t.status == 'Completed':
         t.status = 'Pending'
     else:
@@ -651,7 +665,7 @@ def task_toggle_complete(request, pk):
 
 @login_required
 def task_delete(request, pk):
-    t = get_object_or_404(Task, pk=pk)
+    t = _get_object_or_404(Task, pk=pk)
     if request.method == 'POST':
         title = t.title
         t.delete()
@@ -678,8 +692,23 @@ def location_list(request):
     if loc_type:
         locations = locations.filter(location_type=loc_type)
 
+    map_locations = [
+        {
+            'location_id': loc.location_id,
+            'name': loc.name,
+            'region': loc.region,
+            'location_type': loc.location_type,
+            'latitude': loc.latitude,
+            'longitude': loc.longitude,
+            'detail_url': reverse('operations:location_detail', args=[loc.pk]),
+        }
+        for loc in locations
+        if loc.latitude and loc.longitude
+    ]
+
     context = {
         'locations': locations,
+        'map_locations': map_locations,
         'q': q,
         'type_filter': loc_type,
         'type_choices': Location.LOCATION_TYPES,
@@ -689,13 +718,25 @@ def location_list(request):
 
 @login_required
 def location_detail(request, pk):
-    location = get_object_or_404(Location, pk=pk)
+    location = _get_object_or_404(Location, pk=pk)
     expeditions = location.expeditions.all()
     assets = location.assets.all()
     supplies = location.supplies.all()
 
+    map_locations = []
+    if location.latitude and location.longitude:
+        map_locations.append({
+            'location_id': location.location_id,
+            'name': location.name,
+            'region': location.region,
+            'location_type': location.location_type,
+            'latitude': location.latitude,
+            'longitude': location.longitude,
+        })
+
     context = {
         'location': location,
+        'map_locations': map_locations,
         'expeditions': expeditions,
         'assets': assets,
         'supplies': supplies,
@@ -719,7 +760,7 @@ def location_create(request):
 
 @login_required
 def location_edit(request, pk):
-    loc = get_object_or_404(Location, pk=pk)
+    loc = _get_object_or_404(Location, pk=pk)
     if request.method == 'POST':
         form = LocationForm(request.POST, instance=loc)
         if form.is_valid():
@@ -734,7 +775,7 @@ def location_edit(request, pk):
 
 @login_required
 def location_delete(request, pk):
-    loc = get_object_or_404(Location, pk=pk)
+    loc = _get_object_or_404(Location, pk=pk)
     if request.method == 'POST':
         name = loc.name
         loc.delete()
@@ -745,3 +786,50 @@ def location_delete(request, pk):
         'object_name': f"Location: {loc.name} [{loc.location_id}]",
         'cancel_url': 'operations:location_list'
     })
+
+
+@login_required
+def geocode_lookup(request):
+    """Proxy place-search geocoding with proper User-Agent and Photon fallback."""
+    query = request.GET.get('q', '').strip()
+    if not query:
+        return JsonResponse({'error': 'Query parameter q is required.'}, status=400)
+
+    headers = {'User-Agent': 'PolarOps-Portal/1.0', 'Accept': 'application/json'}
+    results = []
+
+    try:
+        nom_url = f"https://nominatim.openstreetmap.org/search?format=json&limit=1&q={urllib.parse.quote(query)}"
+        req = urllib.request.Request(nom_url, headers=headers)
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data = json.loads(resp.read().decode('utf-8'))
+            for item in data[:1]:
+                results.append({
+                    'lat': item.get('lat'),
+                    'lon': item.get('lon'),
+                    'display_name': item.get('display_name', query),
+                })
+    except Exception:
+        results = []
+
+    if not results:
+        try:
+            pho_url = f"https://photon.komoot.io/api/?q={urllib.parse.quote(query)}&limit=1"
+            req = urllib.request.Request(pho_url, headers=headers)
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                data = json.loads(resp.read().decode('utf-8'))
+                for feat in data.get('features', [])[:1]:
+                    coords = feat.get('geometry', {}).get('coordinates', [])
+                    props = feat.get('properties', {})
+                    if len(coords) >= 2:
+                        label_parts = [props.get('name'), props.get('state'), props.get('country')]
+                        display = ', '.join([p for p in label_parts if p]) or query
+                        results.append({
+                            'lat': str(coords[1]),
+                            'lon': str(coords[0]),
+                            'display_name': display,
+                        })
+        except Exception:
+            return JsonResponse({'error': 'Geocoding service temporarily unavailable.'}, status=502)
+
+    return JsonResponse({'results': results})

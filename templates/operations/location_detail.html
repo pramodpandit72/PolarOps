@@ -2,6 +2,7 @@
 
 {% block title %}{{ location.name }} | PolarOps Station{% endblock %}
 {% block page_title %}Station Operations Overview{% endblock %}
+{% block extra_head %}{% include 'components/leaflet_head.html' %}{% endblock %}
 
 {% block app_content %}
 <!-- Header Bar -->
@@ -88,6 +89,17 @@
 </div>
 
 <!-- Expeditions at this Location -->
+{% if map_locations %}
+<div class="gov-card overflow-hidden mb-6">
+  <div class="px-5 py-3 bg-[#F0FDF4] dark:bg-[#111C2E] border-b border-[#E2E8F0] dark:border-[#334155] flex items-center justify-between gap-2">
+    <h3 class="font-bold text-sm text-[#14532D] dark:text-[#DCFCE7]">Station Map Position</h3>
+    <span class="font-mono text-xs text-[#0F766E] dark:text-[#5EEAD4]">{{ location.latitude }}, {{ location.longitude }}</span>
+  </div>
+  <div data-locations-map data-locations-script="location-detail-map-data" class="w-full h-64 bg-[#E2E8F0] dark:bg-[#0B1220]"></div>
+  {{ map_locations|json_script:"location-detail-map-data" }}
+</div>
+{% endif %}
+
 <div class="gov-card overflow-hidden mb-6">
   <div class="px-5 py-3.5 bg-[#F0FDF4] dark:bg-[#111C2E] border-b border-[#E2E8F0] dark:border-[#334155]">
     <h3 class="font-bold text-sm text-[#14532D] dark:text-[#DCFCE7]">Expeditions at this Station</h3>
@@ -191,3 +203,4 @@
   </div>
 </div>
 {% endblock %}
+{% block extra_scripts %}{% include 'components/leaflet_scripts.html' %}{% endblock %}

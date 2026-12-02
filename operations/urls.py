@@ -58,4 +58,7 @@ urlpatterns = [
     path('locations/<str:pk>/', views.location_detail, name='location_detail'),
     path('locations/<str:pk>/edit/', views.location_edit, name='location_edit'),
     path('locations/<str:pk>/delete/', views.location_delete, name='location_delete'),
+
+    # API
+    path('api/geocode/', views.geocode_lookup, name='geocode_lookup'),
 ]

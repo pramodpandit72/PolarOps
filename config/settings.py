@@ -156,6 +156,11 @@ MESSAGE_TAGS = {
 }
 
 # -------------------------------------------------------------------
+# Referrer policy (allows map tiles & external CDN referrer checks)
+# -------------------------------------------------------------------
+SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+
+# -------------------------------------------------------------------
 # Production security headers (only when DEBUG=False)
 # -------------------------------------------------------------------
 if not DEBUG:

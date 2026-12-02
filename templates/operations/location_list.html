@@ -2,6 +2,7 @@
 
 {% block title %}Operational Locations | PolarOps{% endblock %}
 {% block page_title %}Polar Operational Locations{% endblock %}
+{% block extra_head %}{% include 'components/leaflet_head.html' %}{% endblock %}
 
 {% block app_content %}
 <!-- Header Bar -->
@@ -45,6 +46,23 @@
     </div>
   </form>
 </div>
+
+<!-- Locations Map Overview -->
+{% if map_locations %}
+<div class="gov-card overflow-hidden mb-6">
+  <div class="px-5 py-3 bg-[#F0FDF4] dark:bg-[#111C2E] border-b border-[#E2E8F0] dark:border-[#334155] flex items-center justify-between gap-2">
+    <h3 class="font-bold text-xs uppercase tracking-wider text-[#14532D] dark:text-[#DCFCE7] flex items-center gap-2">
+      <svg class="w-4 h-4 text-[#15803D] dark:text-[#4ADE80]" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
+      </svg>
+      <span>Registered Polar Stations Map ({{ map_locations|length }})</span>
+    </h3>
+    <span class="text-[11px] text-[#475569] dark:text-[#94A3B8]">Click any station marker to view details</span>
+  </div>
+  <div data-locations-map data-locations-script="locations-map-data" class="w-full h-72 bg-[#E2E8F0] dark:bg-[#0B1220]"></div>
+  {{ map_locations|json_script:"locations-map-data" }}
+</div>
+{% endif %}
 
 <!-- Locations Grid -->
 <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">
@@ -114,3 +132,4 @@
   {% endfor %}
 </div>
 {% endblock %}
+{% block extra_scripts %}{% include 'components/leaflet_scripts.html' %}{% endblock %}

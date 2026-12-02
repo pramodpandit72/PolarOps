@@ -2,6 +2,7 @@
 
 {% block title %}{{ title }} | PolarOps{% endblock %}
 {% block page_title %}{{ title }}{% endblock %}
+{% block extra_head %}{% include 'components/leaflet_head.html' %}{% endblock %}
 
 {% block app_content %}
 <div class="max-w-2xl mx-auto">
@@ -47,7 +48,7 @@
         {% if form.name.errors %}<p class="text-[#B91C1C] dark:text-[#FCA5A5] text-xs mt-1">{{ form.name.errors.0 }}</p>{% endif %}
       </div>
 
-      {% include 'components/custom_fk_field.html' with field_label="Primary Station / Location" select_field=form.location custom_field=form.custom_location extra_field=form.custom_location_region toggle_label="+ Enter custom station" help_note="Type your own station or camp name (and optional region) to create and link it automatically." %}
+      {% include 'components/custom_fk_field.html' with field_label="Primary Station / Location" select_field=form.location custom_field=form.custom_location extra_field=form.custom_location_region lat_field=form.custom_location_latitude lng_field=form.custom_location_longitude enable_map=True toggle_label="+ Enter custom station" help_note="Type your own station or camp name and optionally pick its coordinates on the map." %}
 
       <div class="grid sm:grid-cols-2 gap-4">
         <div>
@@ -88,3 +89,4 @@
   </div>
 </div>
 {% endblock %}
+{% block extra_scripts %}{% include 'components/leaflet_scripts.html' %}{% endblock %}
